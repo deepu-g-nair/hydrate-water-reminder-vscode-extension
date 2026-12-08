@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0
+
+- **A warm welcome every day.** Your first reminder of the day now greets you, with messages that suit the time of day (good morning, happy Friday and more). Turn it off with the **Welcome Message** setting.
+- **New messages.** 40 reminders and 25 cheers, rewritten to be more fun and motivating.
+- **Sound in step with the character.** On Windows the sound could arrive a few seconds late; it now plays the moment the character appears.
+- **Quieter goodbyes.** The character now leaves without a sound.
+- **New name and icon:** Hydrate is now "Hydrate: Water Reminder & Coding Pet", with a new puppy mascot icon.
+- **The puppy is the new default buddy**, to match the icon. If you picked a character yourself, it is kept; switch any time with **Water Reminder: Change Character**.
+- New README with a demo, character gallery and FAQ, plus links to the GitHub repository and issue tracker.
+
+Your settings are not reset by this update.
+
+## 0.3.1
+
+- **Fully visible in short files.** In a file with only a few lines, the character used to be cut off at the top. It now hangs from the top of the editor when there is not enough room to stand at the bottom.
+- **Split editors.** When an extension page, Settings or a preview is in front, the character now appears in a code file shown in another split group. If no code file is in view, the reminder waits as before.
+- **Startup.** A reminder that is due when VS Code opens now waits until VS Code has finished loading (about 10 seconds), so "I've had a drink!" responds straight away.
+- The character no longer appears inside the Output panel, notebook cells or other small text boxes.
+- Fixed: answering a reminder right after switching files could leave a frozen copy of the character on screen for a moment.
+- Known limit: the character stays at the start of the lines when you scroll sideways, because VS Code does not tell extensions about sideways scrolling. Turning on word wrap avoids this.
+
+Your settings are not reset by this update.
+
 ## 0.3.0
 
 - **3D-style look.** Characters are now shaded and rounded, cast a soft shadow on the ground, turn their heads to look around, and can move in depth.

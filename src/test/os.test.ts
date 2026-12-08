@@ -72,3 +72,100 @@ test('run: passes the extra environment and hides the window', () => {
   assert.equal(opts.windowsHide, true);
   assert.equal(opts.stdio, 'ignore');
 });
+
+// ---- warm sound player -------------------------------------------------------------------
+import { PassThrough } from 'node:stream';
+import { SoundPlayer, WIN_PLAYER } from '../os';
+
+/** A fake PowerShell: records what it was sent and can announce "ready". */
+function fakePowerShell() {
+  const spawned: { cmd: string; args: string[] }[] = [];
+  const children: (EventEmitter & { stdin: PassThrough; stdout: PassThrough; sent: string[]; killed: boolean; kill(): void; unref(): void })[] = [];
+  const spawnFn = ((cmd: string, args: string[]) => {
+    spawned.push({ cmd, args });
+    const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), sent: [] as string[], killed: false, kill() { this.killed = true; }, unref() {} });
+    child.stdin.on('data', (d: Buffer) => child.sent.push(...d.toString().split('\n').filter(Boolean)));
+    children.push(child);
+    return child;
+  }) as never;
+  return { spawned, children, spawnFn };
+}
+const tick = () => new Promise((r) => setImmediate(r));
+
+test('windows: one warm PowerShell is reused; sounds play the moment it is ready', async () => {
+  const ps = fakePowerShell();
+  const player = new SoundPlayer({ platform: 'win32', spawnFn: ps.spawnFn });
+  player.warm(['C:\\x\\warm-in.wav']);
+  player.play('C:\\x\\warm-in.wav');
+  assert.equal(ps.spawned.length, 1);
+  await tick();
+  assert.deepEqual(ps.children[0].sent, [], 'nothing is sent before it says ready');
+  ps.children[0].stdout.write('ready\r\n');
+  await tick();
+  assert.deepEqual(ps.children[0].sent, ['load|C:\\x\\warm-in.wav', 'play|C:\\x\\warm-in.wav']);
+  player.play('C:\\x\\warm-in.wav');
+  player.warm(['C:\\x\\warm-in.wav']);
+  await tick();
+  assert.equal(ps.spawned.length, 1, 'no new process per sound');
+  assert.equal(ps.children[0].sent.at(-2), 'play|C:\\x\\warm-in.wav');
+  player.dispose();
+  await tick();
+  assert.equal(ps.children[0].sent.at(-1), 'quit');
+});
+
+test('windows: a sound that would arrive late is skipped, a file load is not', async () => {
+  let now = 0;
+  const ps = fakePowerShell();
+  const player = new SoundPlayer({ platform: 'win32', spawnFn: ps.spawnFn, now: () => now, maxLateMs: 2500 });
+  player.play('C:\\x\\a.wav');
+  player.warm(['C:\\x\\b.wav']);
+  now = 4000; // PowerShell took 4 seconds to start
+  ps.children[0].stdout.write('ready\n');
+  await tick();
+  assert.deepEqual(ps.children[0].sent, ['load|C:\\x\\b.wav']);
+  player.dispose();
+});
+
+test('windows: the player script reads commands as file paths only', () => {
+  assert.ok(WIN_PLAYER.includes('[Console]::In.ReadLine()'));
+  assert.ok(!/Invoke-Expression|iex\b|\$ExecutionContext|& \$/.test(WIN_PLAYER), 'nothing received is ever run as code');
+  const ps = fakePowerShell();
+  new SoundPlayer({ platform: 'win32', spawnFn: ps.spawnFn }).warm(['x']);
+  const script = Buffer.from(ps.spawned[0].args[ps.spawned[0].args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le');
+  assert.equal(script, WIN_PLAYER);
+});
+
+test('windows: if PowerShell cannot start, each sound falls back to a one-off process', async () => {
+  const ps = fakePowerShell();
+  const player = new SoundPlayer({ platform: 'win32', spawnFn: ps.spawnFn });
+  player.play('C:\\x\\a.wav');
+  ps.children[0].emit('error', new Error('ENOENT'));
+  await tick();
+  assert.equal(ps.spawned.length, 2, 'the queued sound was played another way');
+  assert.ok(Buffer.from(ps.spawned[1].args.at(-1)!, 'base64').toString('utf16le').includes('PlaySync'));
+  player.play('C:\\x\\a.wav');
+  assert.equal(ps.spawned.length, 3);
+  player.dispose();
+});
+
+test('windows: after the player exits, the next sound starts a fresh one', async () => {
+  const ps = fakePowerShell();
+  const player = new SoundPlayer({ platform: 'win32', spawnFn: ps.spawnFn });
+  player.warm(['a']);
+  ps.children[0].emit('exit', 0);
+  player.play('a');
+  assert.equal(ps.spawned.length, 2);
+  player.dispose();
+});
+
+test('macOS and Linux: each sound is a short-lived player, and warm does nothing', () => {
+  for (const platform of ['darwin', 'linux']) {
+    const ps = fakePowerShell();
+    const player = new SoundPlayer({ platform, spawnFn: ps.spawnFn });
+    player.warm(['/x/a.wav']);
+    assert.equal(ps.spawned.length, 0);
+    player.play('/x/a.wav');
+    assert.equal(ps.spawned[0].cmd, platform === 'darwin' ? 'afplay' : 'paplay');
+    player.dispose();
+  }
+});

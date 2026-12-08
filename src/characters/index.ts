@@ -16,9 +16,10 @@ import { tiger } from './tiger';
  * enum in package.json. The animation engine needs no changes.
  */
 export const CHARACTERS: readonly CharacterDef[] = [elephant, cat, dog, rabbit, panda, bear, fox, penguin, koala, tiger];
-export const DEFAULT_CHARACTER = 'elephant';
+/** The puppy is also the extension's icon, so a new user's first visitor matches it. */
+export const DEFAULT_CHARACTER = 'dog';
 
 export function getCharacter(id: string): CharacterDef {
-  return CHARACTERS.find((c) => c.id === id) ?? elephant;
+  return CHARACTERS.find((c) => c.id === id) ?? CHARACTERS.find((c) => c.id === DEFAULT_CHARACTER)!;
 }
 export type { CharacterDef };

@@ -1,8 +1,8 @@
 {
   "name": "hydrate-reminder-animated",
-  "displayName": "Hydrate: Animated Water Reminder",
-  "description": "A cute animated animal friend visits your editor to remind you to drink water, with 3D-style characters, sounds and system notifications.",
-  "version": "0.3.0",
+  "displayName": "Hydrate: Water Reminder & Coding Pet",
+  "description": "Drink water reminder for VS Code with a cute animated pet. An elephant, cat, dog, panda or fox pops into your editor to remind you to stay hydrated and take healthy breaks while you code.",
+  "version": "0.4.0",
   "publisher": "deepugnair",
   "author": {
     "name": "Deepu G Nair"
@@ -10,9 +10,19 @@
   "license": "MIT",
   "icon": "icon.png",
   "galleryBanner": {
-    "color": "#BFE9FF",
-    "theme": "light"
+    "color": "#1E3A8A",
+    "theme": "dark"
   },
+  "pricing": "Free",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues"
+  },
+  "homepage": "https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension#readme",
+  "qna": "marketplace",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -20,18 +30,50 @@
     "Other"
   ],
   "keywords": [
-    "water",
-    "reminder",
+    "water reminder",
+    "drink water",
     "hydration",
-    "break",
+    "hydrate",
+    "reminder",
+    "break reminder",
+    "take a break",
+    "health",
+    "wellness",
+    "wellbeing",
+    "self care",
+    "productivity",
+    "focus",
     "pet",
+    "pets",
+    "vscode pets",
+    "coding pet",
+    "virtual pet",
     "animated",
-    "health"
+    "animation",
+    "cute",
+    "companion",
+    "buddy",
+    "elephant",
+    "cat",
+    "dog",
+    "panda",
+    "timer",
+    "notification",
+    "fun"
   ],
   "main": "./out/extension.js",
   "activationEvents": [
     "onStartupFinished"
   ],
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "contributes": {
     "commands": [
       {
@@ -116,7 +158,7 @@
       }
     ],
     "configuration": {
-      "title": "Animated Water Reminder",
+      "title": "Hydrate: Water Reminder & Coding Pet",
       "properties": {
         "waterReminder.enabled": {
           "type": "boolean",
@@ -148,7 +190,7 @@
         },
         "waterReminder.character": {
           "type": "string",
-          "default": "elephant",
+          "default": "dog",
           "order": 4,
           "enum": [
             "elephant",
@@ -325,16 +367,22 @@
           "order": 10,
           "markdownDescription": "Your own reminder messages; one is picked at random each time. Leave empty to use the built-in messages."
         },
+        "waterReminder.welcomeMessage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Greet you with a welcome message (good morning, happy Friday…) on the first reminder of each day.",
+          "order": 11
+        },
         "waterReminder.sound": {
           "type": "boolean",
           "default": true,
-          "order": 11,
+          "order": 12,
           "description": "Play a short sound when the character arrives and when it leaves."
         },
         "waterReminder.soundStyle": {
           "type": "string",
           "default": "warm",
-          "order": 12,
+          "order": 13,
           "enum": [
             "modern",
             "elegant",
@@ -361,7 +409,7 @@
         "waterReminder.systemNotification": {
           "type": "boolean",
           "default": true,
-          "order": 13,
+          "order": 14,
           "description": "When a reminder is due while you are working in another application, also send a system notification."
         },
         "waterReminder.renderMode": {
@@ -371,7 +419,7 @@
             "floating",
             "inline"
           ],
-          "order": 14,
+          "order": 15,
           "enumDescriptions": [
             "Bottom-left corner of the editor, over the code.",
             "After the end of the last visible line. Use this if 'floating' ever stops working after a VS Code update."
@@ -385,21 +433,12 @@
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
     "test": "tsc -p . && node --test \"out/test/*.test.js\"",
-    "package": "vsce package --allow-missing-repository"
+    "package": "vsce package"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.0.0",
-    "typescript": "^5.4.0"
-  },
-  "extensionKind": [
-    "ui"
-  ],
-  "capabilities": {
-    "untrustedWorkspaces": {
-      "supported": true
-    },
-    "virtualWorkspaces": true
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.9.2",
+    "typescript": "^5.9.3"
   }
 }

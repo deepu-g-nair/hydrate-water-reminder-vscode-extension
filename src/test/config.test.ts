@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { ACK_MESSAGES, pickAckMessage, DEFAULT_MESSAGES, DEFAULTS, formatRemaining, MAX_MESSAGE_LENGTH, normalize, pickMessage } from '../config';
+import { ACK_MESSAGES, dayKey, dayPart, pickAckMessage, pickWelcome, WELCOME_MESSAGES, DEFAULT_MESSAGES, DEFAULTS, formatRemaining, MAX_MESSAGE_LENGTH, normalize, pickMessage } from '../config';
 import { ENTRIES } from '../render/animations';
 import { wrap } from '../render/stage';
 
@@ -16,7 +16,7 @@ test('invalid values fall back or are clamped', () => {
   assert.equal(s.enabled, true);
   assert.equal(s.intervalMinutes, 1);
   assert.equal(s.displaySeconds, 600);
-  assert.equal(s.character, 'elephant');
+  assert.equal(s.character, 'dog');
   assert.equal(s.entryAnimation, DEFAULTS.entryAnimation);
   assert.equal(s.exitAnimation, DEFAULTS.exitAnimation);
   assert.equal(s.size, 'medium');
@@ -58,9 +58,9 @@ test('formatRemaining', () => {
   assert.equal(formatRemaining(90 * 60_000), '1h 30m');
 });
 
-test('there are 20 distinct built-in messages and each fits the speech bubble', () => {
-  assert.equal(DEFAULT_MESSAGES.length, 20);
-  assert.equal(new Set(DEFAULT_MESSAGES).size, 20);
+test('there are 40 distinct built-in messages and each fits the speech bubble', () => {
+  assert.equal(DEFAULT_MESSAGES.length, 40);
+  assert.equal(new Set(DEFAULT_MESSAGES).size, 40);
   for (const m of DEFAULT_MESSAGES) {
     assert.ok(m.length <= MAX_MESSAGE_LENGTH, `too long: ${m}`);
     const lines = wrap(m);
@@ -68,15 +68,15 @@ test('there are 20 distinct built-in messages and each fits the speech bubble', 
   }
 });
 
-test('all 20 messages come up when picking at random', () => {
+test('all 40 messages come up when picking at random', () => {
   const seen = new Set<string>();
   let prev: string | undefined;
-  for (let i = 0; i < 2000; i++) { prev = pickMessage(DEFAULTS, prev); seen.add(prev); }
-  assert.equal(seen.size, 20);
+  for (let i = 0; i < 4000; i++) { prev = pickMessage(DEFAULTS, prev); seen.add(prev); }
+  assert.equal(seen.size, 40);
 });
 
-test('defaults: elephant, random style, stays until answered, sound and notifications on', () => {
-  assert.equal(DEFAULTS.character, 'elephant');
+test('defaults: puppy, random style, stays until answered, sound and notifications on', () => {
+  assert.equal(DEFAULTS.character, 'dog');
   assert.equal(DEFAULTS.entryAnimation, 'random');
   assert.equal(DEFAULTS.exitAnimation, 'auto');
   assert.equal(DEFAULTS.autoClose, false);
@@ -127,11 +127,59 @@ test('sound style: warm by default, invalid values fall back', () => {
   assert.equal(normalize({ soundStyle: 'retro' }).soundStyle, 'warm');
 });
 
-test('every sound style has both sound files', () => {
+test('every sound style has its arrival sound, and no leaving sounds are shipped', () => {
   const fs = require('node:fs'), path = require('node:path');
-  for (const style of ['modern', 'elegant', 'warm', 'water', 'minimal']) for (const dir of ['in', 'out']) {
+  const media = path.join(__dirname, '..', '..', 'media');
+  assert.deepEqual(fs.readdirSync(media).filter((f: string) => f.includes('-out')), []);
+  for (const style of ['modern', 'elegant', 'warm', 'water', 'minimal']) for (const dir of ['in']) {
     const file = path.join(__dirname, '..', '..', 'media', `${style}-${dir}.wav`);
     assert.ok(fs.statSync(file).size > 10_000, `${style}-${dir}.wav is missing or empty`);
     assert.equal(fs.readFileSync(file).subarray(0, 4).toString(), 'RIFF');
   }
+});
+
+const fits = (m: string) => { const lines = wrap(m); return lines.length <= 3 && lines.join(' ') === m; };
+
+test('25 distinct cheers', () => {
+  assert.equal(ACK_MESSAGES.length, 25);
+  assert.equal(new Set(ACK_MESSAGES).size, 25);
+});
+
+test('every welcome message fits the speech bubble', () => {
+  const all = Object.values(WELCOME_MESSAGES).flat();
+  assert.ok(all.length >= 15);
+  assert.equal(new Set(all).size, all.length);
+  for (const m of all) assert.ok(fits(m), `does not fit the bubble: ${m}`);
+});
+
+test('welcome suits the time of day', () => {
+  const at = (h: number, weekday = 3) => new Date(2026, 11, 6 + weekday, h, 30); // Dec 6 2026 is a Sunday
+  assert.equal(dayPart(at(4)), 'night');
+  assert.equal(dayPart(at(5)), 'morning');
+  assert.equal(dayPart(at(11)), 'morning');
+  assert.equal(dayPart(at(12)), 'afternoon');
+  assert.equal(dayPart(at(17)), 'evening');
+  assert.equal(dayPart(at(22)), 'night');
+  for (let i = 0; i < 50; i++) {
+    const r = () => Math.random();
+    const wed9 = pickWelcome(at(9), r);
+    assert.ok((WELCOME_MESSAGES.morning as readonly string[]).includes(wed9), wed9);
+    assert.ok((WELCOME_MESSAGES.night as readonly string[]).includes(pickWelcome(at(23), r)));
+  }
+  const monday = new Set(Array.from({ length: 200 }, () => pickWelcome(at(9, 1))));
+  assert.ok(monday.has(WELCOME_MESSAGES.monday[0]), 'Mondays can get the Monday greeting');
+  const sunday = new Set(Array.from({ length: 200 }, () => pickWelcome(at(15, 0))));
+  assert.ok(sunday.has(WELCOME_MESSAGES.weekend[0]));
+  assert.ok(!sunday.has(WELCOME_MESSAGES.monday[0]));
+});
+
+test('dayKey changes at local midnight', () => {
+  assert.equal(dayKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+  assert.equal(dayKey(new Date(2026, 0, 6, 0, 1)), '2026-01-06');
+});
+
+test('welcome message is on by default and can be turned off', () => {
+  assert.equal(DEFAULTS.welcomeMessage, true);
+  assert.equal(normalize({ welcomeMessage: false }).welcomeMessage, false);
+  assert.equal(normalize({ welcomeMessage: 'no' }).welcomeMessage, true);
 });

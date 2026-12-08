@@ -4,7 +4,8 @@ Generates the reminder sounds in media/. Every sound is synthesised here, so
 there is nothing to license. Run:  python3 tools/make-sounds.py
 Needs numpy and scipy.
 
-Five styles, each with an "in" (arriving: rises) and an "out" (leaving: falls):
+Five styles. Only the arrival sound is used (the character leaves quietly); the
+"out" variants below are kept for reference but not shipped:
   modern   soft glassy two-note chime with a short tail
   elegant  gentle four-note strum, like a celesta or harp
   warm     two notes on a wooden marimba                  (default)
@@ -90,7 +91,7 @@ def modern(notes):
     dry = mixdown(1.3, [(i * 0.13, tone(f, 0.95, GLASS, 0.012) * (1.0 if i == 0 else 0.92)) for i, f in enumerate(notes)])
     return lowpass(reverb(dry, 0.28, 0.22), 6500)
 save('modern-in', modern([587.33, 880.00]))   # D5 up to A5
-save('modern-out', modern([880.00, 587.33]))
+# save('modern-out', modern([880.00, 587.33]))
 
 # ---- elegant: a quiet strummed chord (G major), long gentle tail. -------------------------------
 CELESTA = [(1, 1.0, 0.45, 0), (2, 0.28, 0.20, 0), (3, 0.10, 0.10, 0), (4.2, 0.04, 0.05, 0)]
@@ -99,7 +100,7 @@ def elegant(notes):
     return lowpass(reverb(dry, 0.4, 0.36), 7000)
 CHORD = [392.00, 587.33, 783.99, 987.77]      # G4 D5 G5 B5
 save('elegant-in', elegant(CHORD))
-save('elegant-out', elegant(CHORD[::-1]))
+# save('elegant-out', elegant(CHORD[::-1]))
 
 # ---- warm: marimba. A wooden bar rings at 1x and 4x its pitch; the 4x part dies quickly. --------
 BAR = [(1, 1.0, 0.17, 0), (4, 0.30, 0.05, 0), (9.2, 0.06, 0.02, 0)]
@@ -109,7 +110,7 @@ def warm(notes):
         ev += [(i * 0.14, tone(f, 0.6, BAR, 0.003)), (i * 0.14, click(0.006, 2500, 0.15))]
     return reverb(mixdown(0.95, ev), 0.14, 0.14)
 save('warm-in', warm([392.00, 523.25]))       # G4 up to C5
-save('warm-out', warm([523.25, 392.00]))
+# save('warm-out', warm([523.25, 392.00]))
 
 # ---- water: droplets. Each is a fast pitch slide with a short ring. -----------------------------
 def drop(f0, f1):
@@ -118,11 +119,11 @@ def water(pairs):
     dry = mixdown(0.95, [(i * 0.15, drop(a, b) * (1.0 if i == 0 else 0.9)) for i, (a, b) in enumerate(pairs)])
     return reverb(dry, 0.32, 0.24, fc=5000)
 save('water-in', water([(480, 1050), (640, 1400)]))
-save('water-out', water([(1400, 640), (1050, 480)]))
+# save('water-out', water([(1400, 640), (1050, 480)]))
 
 # ---- minimal: one soft tap. For people who want barely any sound. -------------------------------
 def minimal(f):
     tap = tone(f, 0.26, [(1, 1.0, 0.04, 0), (2.4, 0.22, 0.018, 0)], 0.0015)
     return reverb(mixdown(0.42, [(0, tap), (0, click(0.004, 3000, 0.1))]), 0.1, 0.09)
 save('minimal-in', minimal(932.33), max_peak=0.7)    # A#5
-save('minimal-out', minimal(622.25), max_peak=0.7)   # D#5
+# save('minimal-out', minimal(622.25), max_peak=0.7)   # D#5

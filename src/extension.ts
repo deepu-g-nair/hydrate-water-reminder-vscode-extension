@@ -3,16 +3,18 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { CHARACTERS } from './characters';
-import { formatRemaining, INTERVAL_PRESETS, normalize, pickMessage, SETTING_KEYS, Settings, SOUND_STYLES, SoundStyle } from './config';
+import { dayKey, formatRemaining, INTERVAL_PRESETS, normalize, pickMessage, pickWelcome, SETTING_KEYS, Settings, SOUND_STYLES, SoundStyle } from './config';
 import { RESET_MARKER_KEY, resetSavedSettingsOnce } from './migrate';
-import { notify, playSound } from './os';
-import { Presenter } from './presenter';
+import { notify, SoundPlayer } from './os';
+import { pickEditor, Presenter } from './presenter';
+import { Settle } from './settle';
 import { ENTRIES, Entry, EntrySetting, EXITS, ExitSetting } from './render/animations';
 import { SharedBus } from './shared';
 import { ReminderTimer, TimerSnapshot } from './timer';
 
 const SECTION = 'waterReminder';
 const STATE_KEY = 'waterReminder.timer';
+const WELCOME_KEY = 'waterReminder.lastWelcomeDay';
 const NOTIFY_TITLE = 'Time for some water 💧';
 
 const ENTRY_LABELS: Record<Entry, string> = {
@@ -80,7 +82,19 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   let dueMessage: string | undefined;
   let lastMessage: string | undefined;
 
-  const play = (name: 'in' | 'out', style: SoundStyle) => playSound(path.join(ctx.extensionPath, 'media', `${style}-${name}.wav`));
+  const player = new SoundPlayer();
+  const soundFile = (style: SoundStyle) => path.join(ctx.extensionPath, 'media', `${style}-in.wav`);
+  const play = (style: SoundStyle) => player.play(soundFile(style));
+  /** Start the sound player ahead of time so the sound is in step with the character (Windows). */
+  const warmSound = (all = false) => {
+    const s = readSettings();
+    if (s.sound) player.warm(all ? SOUND_STYLES.map(soundFile) : [soundFile(s.soundStyle)]);
+  };
+
+  // Reminders that come due while VS Code is still starting up wait until it has settled,
+  // so that "I've had a drink!" responds the moment the character appears.
+  const settle = new Settle();
+  settle.onSettled(() => { warmSound(); tryShowPending(); });
 
   const bus = new SharedBus(path.join(ctx.globalStorageUri.fsPath, 'bus'), vscode.env.sessionId);
 
@@ -106,7 +120,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       timer.finished();            // the next interval starts the moment the reminder is answered
       if (!quiet) bus.post('ack'); // and every other window is told, so nobody reminds twice
     },
-    sound: (name, style) => play(name, style),
+    sound: (style) => play(style),
   });
 
   const refreshStatus = () => {
@@ -122,13 +136,28 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const timer: ReminderTimer = new ReminderTimer(
     { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) },
     () => {
+      warmSound();
       pending = true;
       background = 'undecided';
-      dueMessage = lastMessage = pickMessage(readSettings(), lastMessage);
+      dueMessage = undefined; // chosen when it is actually shown (see nextMessage)
       tryShowPending();
     },
     () => { void ctx.globalState.update(STATE_KEY, timer.snapshot()); refreshStatus(); },
   );
+
+  /**
+   * The message for a reminder that is about to be shown. The first one of each
+   * day is a welcome. Chosen at the last moment, so a reminder that was skipped
+   * (answered in another window) does not use up the day's welcome.
+   */
+  function nextMessage(s: Settings): string {
+    const now = new Date();
+    if (s.welcomeMessage && ctx.globalState.get<string>(WELCOME_KEY) !== dayKey(now)) {
+      void ctx.globalState.update(WELCOME_KEY, dayKey(now));
+      return pickWelcome(now);
+    }
+    return (lastMessage = pickMessage(s, lastMessage));
+  }
 
   /**
    * Show a due reminder.
@@ -140,14 +169,17 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   function tryShowPending(): void {
     if (!pending) return;
     if (timer.state !== 'due') { pending = false; return; }
+    if (!settle.settled) return; // VS Code is still starting up; settle.onSettled calls back
     const s = readSettings();
     if (!vscode.window.state.focused && background !== 'yes') {
       if (background === 'no') return;
       if (bus.anyWindowFocused() || !bus.claim('notify', 10_000)) { background = 'no'; return; }
       background = 'yes';
-      if (s.systemNotification) notify(NOTIFY_TITLE, dueMessage ?? 'Time to drink some water.');
+      dueMessage ??= nextMessage(s);
+      if (s.systemNotification) notify(NOTIFY_TITLE, dueMessage);
     }
-    if (!vscode.window.activeTextEditor) return; // the character needs a text editor; wait for one
+    if (!pickEditor()) return; // the character needs a code file in view; wait for one
+    dueMessage ??= nextMessage(s);
     if (presenter.show(s, { fromTimer: true, message: dueMessage })) pending = false;
   }
 
@@ -166,9 +198,9 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     tryShowPending();
   }
 
-  function showNow(settings: Settings, entry?: Entry): void {
-    if (!presenter.show(settings, { fromTimer: false, entry })) {
-      void vscode.window.showInformationMessage('Water Reminder: open a text file first. The character appears inside a text editor.');
+  function showNow(settings: Settings, entry?: Entry, message?: string): void {
+    if (!presenter.show(settings, { fromTimer: false, entry, message })) {
+      void vscode.window.showInformationMessage('Water Reminder: open a code file first. The character appears inside a code editor.');
     }
   }
   /** Previews leave by themselves so that trying things out never needs a click. */
@@ -191,12 +223,18 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       else if (timer.state === 'stopped') return commands['waterReminder.start']();
     },
     'waterReminder.reset': () => { pending = false; timer.reset(); bus.post('reset'); },
-    'waterReminder.test': () => showNow(readSettings()),
+    'waterReminder.test': () => {
+      warmSound();
+      const s = readSettings();
+      if (pickEditor()) showNow(s, undefined, nextMessage(s));
+      else showNow(s);
+    },
     'waterReminder.acknowledge': () => presenter.acknowledge(),
     'waterReminder.dismiss': () => presenter.dismiss(),
     'waterReminder.openSettings': () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${ctx.extension.id}`),
 
     'waterReminder.preview': async () => {
+      warmSound();
       const s = readSettings();
       const character = await pick('Preview: character', CHARACTERS.map((c) => ({ label: c.label, value: c.id, description: c.id === s.character ? 'current' : undefined })));
       if (!character) return;
@@ -206,6 +244,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     },
 
     'waterReminder.changeCharacter': async () => {
+      warmSound();
       const s = readSettings();
       const character = await pick('Choose your character', CHARACTERS.map((c) => ({ label: c.label, value: c.id, description: c.id === s.character ? 'current' : undefined })));
       if (!character) return;
@@ -214,6 +253,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     },
 
     'waterReminder.changeAnimation': async () => {
+      warmSound();
       const s = readSettings();
       const entry = await pick<EntrySetting>('How should the character arrive?', [
         { label: '$(sparkle) Surprise me: a different style every time', value: 'random', description: s.entryAnimation === 'random' ? 'current' : undefined },
@@ -234,6 +274,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     },
 
     'waterReminder.changeSound': async () => {
+      player.warm(SOUND_STYLES.map(soundFile)); // ready by the time a style is picked
       const s = readSettings();
       const choice = await pick<SoundStyle | 'off'>('Reminder sound', [
         ...SOUND_STYLES.map((st) => ({ label: SOUND_LABELS[st], value: st, description: s.sound && st === s.soundStyle ? 'current' : undefined })),
@@ -243,7 +284,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       if (choice === 'off') { await setSetting('sound', false); return; }
       await setSetting('sound', true);
       await setSetting('soundStyle', choice);
-      play('in', choice); // let them hear what they picked
+      play(choice); // let them hear what they picked
     },
 
     'waterReminder.setInterval': async () => {
@@ -282,7 +323,12 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   };
 
   // --- housekeeping ---------------------------------------------------------------------------
-  const ticker = setInterval(() => { refreshStatus(); bus.heartbeat(); sync(); }, 15_000);
+  const ticker = setInterval(() => {
+    refreshStatus();
+    bus.heartbeat();
+    sync();
+    if ((timer.state === 'running' && timer.remainingMs() <= 60_000) || timer.state === 'due') warmSound();
+  }, 15_000);
 
   // React quickly to news from other windows; the 15 s ticker is the safety net.
   let watcher: fs.FSWatcher | undefined;
@@ -311,9 +357,12 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       if (w.focused) presenter.nudge(); // "welcome back": wave at the user if still waiting
     }),
     vscode.window.onDidChangeActiveTextEditor(() => tryShowPending()),
+    vscode.window.onDidChangeVisibleTextEditors(() => tryShowPending()),
     {
       dispose: () => {
         clearInterval(ticker);
+        settle.dispose();
+        player.dispose();
         if (debounce) clearTimeout(debounce);
         watcher?.close();
         timer.dispose();

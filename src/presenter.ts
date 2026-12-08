@@ -1,5 +1,5 @@
 /**
- * Shows the character inside the active text editor using a single
+ * Shows the character inside a code editor using a single
  * TextEditorDecorationType. Owns the visual session:
  *
  *   enter (arrive, idle) -> wait (an occasional nudge) -> ack | dismiss -> gone
@@ -10,10 +10,28 @@
  */
 import * as vscode from 'vscode';
 import { pickAckMessage, pickMessage, Settings, SoundStyle } from './config';
-import { Entry, IDLE_MS, NUDGE_COUNT, NUDGE_EVERY_MS, pickEntry, timings } from './render/animations';
-import { buildStageSvg, Phase } from './render/stage';
+import { computeLayout, Layout } from './layout';
+import { Entry, IDLE_MS, NUDGE_COUNT, NUDGE_EVERY_MS, pickEntry, SIZE, timings } from './render/animations';
+import { buildStageSvg, Phase, STAGE_HEIGHT } from './render/stage';
 
-export type SoundName = 'in' | 'out';
+/**
+ * Editors the character must not appear in: panels and widgets that happen to be
+ * text editors (Output, notebook cells, the source control message box, chat input…).
+ */
+const NOT_CODE = /^(output|vscode-notebook-cell.*|vscode-scm|comment|vscode-interactive-input|vscode-chat.*|vscode-terminal|debug|walkThroughSnippet|vscode-copilot.*)$/;
+export const isCodeEditor = (e: vscode.TextEditor | undefined): e is vscode.TextEditor =>
+  !!e && !NOT_CODE.test(e.document.uri.scheme);
+
+/**
+ * The code editor to show the character in: the active one, or else a code
+ * editor that is visible in another split group. Undefined if no code is in view
+ * (for example an extension page or Settings is in front): then the reminder waits.
+ */
+export function pickEditor(): vscode.TextEditor | undefined {
+  const active = vscode.window.activeTextEditor;
+  if (isCodeEditor(active)) return active;
+  return vscode.window.visibleTextEditors.find(isCodeEditor);
+}
 
 export interface PresenterHooks {
   /** The character has gone. */
@@ -22,7 +40,8 @@ export interface PresenterHooks {
   onVisibility(awaitingAnswer: boolean): void;
   /** The reminder was answered (or timed out). `quiet`: closed because another window answered it. */
   onAnswer(kind: 'ack' | 'dismiss', fromTimer: boolean, quiet: boolean): void;
-  sound(name: SoundName, style: SoundStyle): void;
+  /** Played when the character arrives. (It leaves quietly.) */
+  sound(style: SoundStyle): void;
 }
 
 export interface ShowOptions {
@@ -45,6 +64,9 @@ interface Session {
   shownAt: number;
   lastNudgeAt: number;
   decoration?: vscode.TextEditorDecorationType;
+  /** The current picture, kept so the character can move without restarting its animation. */
+  uri?: vscode.Uri;
+  layout?: Layout;
   timers: Set<ReturnType<typeof setTimeout>>;
   nudgeTimer?: ReturnType<typeof setTimeout>;
   stale: vscode.Disposable[];
@@ -67,14 +89,16 @@ export class Presenter implements vscode.Disposable {
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (this.session && e.document === this.session.editor.document) this.place();
       }),
-      // Follow the user to another editor or editor group.
+      // Follow the user to another code editor or editor group.
       vscode.window.onDidChangeActiveTextEditor((ed) => {
+        if (isCodeEditor(ed)) this.moveTo(ed);
+      }),
+      // Its editor was hidden (e.g. an extension page opened in its place): move to a
+      // code editor that is still in view, if there is one. Otherwise it stays, and is
+      // there again when the user returns to that file.
+      vscode.window.onDidChangeVisibleTextEditors((eds) => {
         const s = this.session;
-        if (s && ed && ed !== s.editor && s.decoration) {
-          try { s.editor.setDecorations(s.decoration, []); } catch { /* editor already closed */ }
-          s.editor = ed;
-          this.place();
-        }
+        if (s && !eds.includes(s.editor)) { const other = eds.find(isCodeEditor); if (other) this.moveTo(other); }
       }),
     ];
   }
@@ -84,9 +108,9 @@ export class Presenter implements vscode.Disposable {
   get awaitingAnswer(): boolean { return this.session?.phase === 'enter' || this.session?.phase === 'wait'; }
   get fromTimer(): boolean { return this.session?.fromTimer ?? false; }
 
-  /** @returns false when there is no text editor to appear in. */
+  /** @returns false when there is no code editor in view to appear in. */
   show(settings: Settings, opts: ShowOptions): boolean {
-    const editor = vscode.window.activeTextEditor;
+    const editor = pickEditor();
     if (!editor) return false;
     this.clear(); // never two characters
     const entry = opts.entry
@@ -102,7 +126,7 @@ export class Presenter implements vscode.Disposable {
     this.session = s;
     this.render(false);
     this.hooks.onVisibility(true);
-    if (settings.sound) this.hooks.sound('in', settings.soundStyle);
+    if (settings.sound) this.hooks.sound(settings.soundStyle);
     const t = timings(entry, settings.exitAnimation, settings.speed);
     if (settings.autoClose) this.after(s, t.enterMs + settings.displaySeconds * 1000, () => this.leave('dismiss', false));
     s.nudgeTimer = setTimeout(() => this.playNudge(), t.enterMs + IDLE_MS);
@@ -147,7 +171,6 @@ export class Presenter implements vscode.Disposable {
     this.hooks.onAnswer(phase, s.fromTimer, quiet);
     const t = timings(s.entry, s.settings.exitAnimation, s.settings.speed);
     const happy = phase === 'ack' ? t.happyMs : 0;
-    if (s.settings.sound && !quiet) this.after(s, happy, () => this.hooks.sound('out', s.settings.soundStyle));
     this.after(s, t.exitMs + happy + 100, () => this.clear());
   }
 
@@ -159,6 +182,9 @@ export class Presenter implements vscode.Disposable {
   private cancelTimers(s: Session): void {
     s.timers.forEach((h) => clearTimeout(h));
     s.timers.clear();
+    // Those timers included removing pictures kept briefly after a swap: remove them now.
+    s.stale.forEach((d) => d.dispose());
+    s.stale = [];
     if (s.nudgeTimer) clearTimeout(s.nudgeTimer);
     s.nudgeTimer = undefined;
   }
@@ -185,21 +211,29 @@ export class Presenter implements vscode.Disposable {
       dark: kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast,
       nonce: `${Date.now()}-${this.counter++}`,
     });
-    const uri = vscode.Uri.parse('data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64'));
+    s.uri = vscode.Uri.parse('data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64'));
+    s.layout = this.layoutFor(s);
+    this.swapDecoration(s, overlap);
+  }
+
+  /**
+   * Replace the decoration with one showing the current picture at the current layout.
+   * @param overlap keep the previous one for a moment so the swap cannot flicker.
+   */
+  private swapDecoration(s: Session, overlap: boolean): void {
+    if (!s.uri) return;
+    const css = s.layout?.css;
     const next = vscode.window.createTextEditorDecorationType({
       rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
-      after: s.settings.renderMode === 'floating'
-        ? {
-            contentIconPath: uri,
-            // Docks the image to the bottom-left corner of the editor, out of the
-            // text flow, and lets mouse clicks fall through to the code.
-            textDecoration: 'none; position:absolute; bottom:0; left:0; z-index:5; pointer-events:none;',
-          }
-        : { contentIconPath: uri, margin: '0 0 0 3ch' },
+      after: css
+        // Floating: out of the text flow, docked to the editor's left edge, clicks pass
+        // through to the code. See layout.ts for how the vertical position is chosen.
+        ? { contentIconPath: s.uri, textDecoration: css }
+        : { contentIconPath: s.uri, margin: '0 0 0 3ch' },
     });
     const previous = s.decoration;
     s.decoration = next;
-    this.place();
+    this.applyRange(s);
     if (!previous) return;
     if (overlap) {
       s.stale.push(previous);
@@ -209,16 +243,44 @@ export class Presenter implements vscode.Disposable {
     }
   }
 
-  /** Anchor the decoration to the end of the last fully visible line. */
+  private layoutFor(s: Session): Layout | undefined {
+    try {
+      return computeLayout({
+        ranges: s.editor.visibleRanges.map((r) => ({ start: r.start.line, end: r.end.line })),
+        lineCount: s.editor.document.lineCount,
+        stageHeightPx: STAGE_HEIGHT * SIZE[s.settings.size],
+        mode: s.settings.renderMode,
+      });
+    } catch {
+      return undefined; // editor was closed mid-animation
+    }
+  }
+
+  /** Move the character to another editor. */
+  private moveTo(ed: vscode.TextEditor): void {
+    const s = this.session;
+    if (!s || ed === s.editor || !s.decoration) return;
+    try { s.editor.setDecorations(s.decoration, []); } catch { /* editor already closed */ }
+    s.editor = ed;
+    this.place();
+  }
+
+  /** Re-anchor after scrolling, typing, folding or moving to another editor. */
   private place(): void {
     const s = this.session;
     if (!s?.decoration) return;
+    const layout = this.layoutFor(s);
+    if (!layout) return;
+    const cssChanged = layout.css !== s.layout?.css;
+    s.layout = layout;
+    if (cssChanged) this.swapDecoration(s, true); // same picture: the animation carries on
+    else this.applyRange(s);
+  }
+
+  private applyRange(s: Session): void {
+    if (!s.decoration || !s.layout) return;
     try {
-      const ranges = s.editor.visibleRanges;
-      if (!ranges.length) return;
-      const last = ranges[ranges.length - 1];
-      const line = Math.min(s.editor.document.lineCount - 1, Math.max(last.start.line, last.end.line - 1));
-      const eol = s.editor.document.lineAt(line).range.end;
+      const eol = s.editor.document.lineAt(s.layout.line).range.end;
       s.editor.setDecorations(s.decoration, [new vscode.Range(eol, eol)]);
     } catch {
       /* editor was closed mid-animation; the session timer still cleans up */

@@ -132,8 +132,8 @@ test('each stage is unique so its animation restarts', () => {
   assert.notEqual(buildStageSvg({ ...base, nonce: 'a' }), buildStageSvg({ ...base, nonce: 'b' }));
 });
 
-test('unknown character falls back to the elephant', () => {
-  assert.equal(getCharacter('dragon').id, 'elephant');
+test('unknown character falls back to the default puppy', () => {
+  assert.equal(getCharacter('dragon').id, 'dog');
 });
 
 test('there are ten characters with unique ids', () => {

@@ -38,6 +38,8 @@ export interface StageOptions {
 }
 
 const W = 460, H = 300, G = 284; // stage size and ground line
+/** Height of the stage image at medium size, in CSS pixels. */
+export const STAGE_HEIGHT = H;
 const REST_X = 70;               // where the character stands
 const OFF = -150;                // off-stage to the left (clipped by the viewport)
 const DEPTH = 215;               // fully underground

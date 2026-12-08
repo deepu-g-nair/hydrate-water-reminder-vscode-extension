@@ -29,6 +29,8 @@ src/extension.ts          commands, settings, status bar, timer + multi-window w
 src/timer.ts              countdown logic (no VS Code dependency)
 src/config.ts             settings validation, messages
 src/presenter.ts          puts the character in the editor (decorations), nudges
+src/layout.ts             where in the editor the character is drawn
+src/settle.ts             waits for VS Code to finish starting up
 src/os.ts                 sound and system notification commands
 src/shared.ts             coordination between VS Code windows
 src/render/stage.ts       animation engine: builds the self-animating SVG
@@ -71,6 +73,9 @@ Every animation works with the new character automatically.
 | 15 | Developer: Reload Window mid-countdown | Countdown continues |
 | 16 | Close all editors when a reminder is due | Appears when you next open a text file |
 | 17 | Save some settings (character, interval) with the previous version, then run this version for the first time | A notice says settings were reset; all Water Reminder settings are back to default; it does not happen again on the next start |
-| 18 | Help → Open Process Explorer while a character has been waiting for over a minute | Extension host and window CPU near 0% between nudges |
+| 18 | Open a 3-line file and run **Test Reminder** | Whole character visible, hanging from the top of the editor |
+| 19 | Split the editor; put an extension page in front in one group and a code file in the other; **Test Reminder** | Character appears in the code file |
+| 20 | Quit VS Code while a reminder is due, reopen it | Reminder appears after about 10 seconds; the drink button responds at once |
+| 21 | Help → Open Process Explorer while a character has been waiting for over a minute | Extension host and window CPU near 0% between nudges |
 
 Notes for checks 9 and 10 on Windows: both go through `powershell.exe`. The sound may start up to a second after the character appears. The notification is labelled "Windows PowerShell". On a locked-down machine PowerShell may be restricted, in which case there is no sound or notification but everything else works.

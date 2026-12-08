@@ -20,6 +20,8 @@ export interface Settings {
   size: Size;
   speed: Speed;
   messages: string[];
+  /** The first reminder of each day is a welcome message. */
+  welcomeMessage: boolean;
   sound: boolean;
   soundStyle: SoundStyle;
   systemNotification: boolean;
@@ -27,46 +29,139 @@ export interface Settings {
 }
 
 export const DEFAULT_MESSAGES: readonly string[] = [
-  'Hey! Time for some water! 💧',
-  "You've been coding for a while. Take a sip!",
-  "Hydration break! Don't forget me!",
-  'Your code compiles. Do your kidneys? Drink up.',
-  'Coffee is not water. Nice try.',
-  "You debug better hydrated. It's science. Probably.",
-  'Roses are red, your mouth is dry. Drink some water.',
-  'Even your laptop has a cooling system. Drink!',
-  "That bug isn't going anywhere. Go get water.",
-  'Plot twist: the missing semicolon was thirst.',
-  'I walked all the way here. The least you can do is sip.',
-  'git commit -m "drank water". Make it true.',
-  'Humans are 60% water. You are slipping below spec.',
-  'Stack Overflow says: have you tried drinking water?',
-  "Your brain is throwing warnings. It's dehydration.",
-  'One sip now saves one headache later. Good trade.',
-  'Still ignoring me? Bold move for a thirsty person.',
-  "Tabs or spaces? Wrong question. It's water.",
+  "Hey superstar! Time for a water break 💧",
+  "Hydrate now, crush bugs later. Deal? 💪",
+  "Your brain is 75% water. Time for a top-up! 🧠",
+  "Pause the code. Grab some H₂O! 🚰",
+  "Coffee is not water. Nice try though ☕",
+  "Great code needs a great coder. Drink up!",
+  "Plot twist: the bug was dehydration all along.",
+  "git commit -m \"drank water\". Make it true!",
+  "You're doing amazing. Stay amazing: sip some water!",
+  "Water break! Your future self says thanks 🙌",
+  "Refuel time! Even rockets need fuel 🚀",
+  "Sip happens. Make it water 💧",
+  "Hydrated devs ship faster. Science-ish 🧪",
+  "One glass of water = +10 focus points ✨",
+  "Achievement waiting: drink a glass of water 🏆",
+  "Stretch, sip, smile. Then back to greatness!",
+  "Hey you! Yes, you. Water. Now. Please 😄",
+  "Small sip for you, giant leap for your focus 🌊",
+  "Stack Overflow can wait. Your water can't.",
+  "Refresh the page? Refresh yourself first! 🔄",
+  "Even your laptop has a cooling system. Drink!",
+  "Ctrl+S your code. Ctrl+Sip your water 💧",
+  "Debugging tip #1: drink some water.",
+  "Hydration: the best productivity hack there is.",
+  "Water you waiting for? Go grab a glass! 😉",
+  "Glass half empty? Fill it up and drink it!",
+  "Keep calm and hydrate on 💙",
+  "Every great feature starts with a sip of water.",
   "Ship it! By 'it' I mean water. Into your mouth.",
-  "It's free, it's healthy and it's right there. Drink.",
+  "Tabs or spaces? Wrong question. It's water.",
+  "Your brain is throwing warnings: low on water!",
+  "Quick break! Water first, world domination next.",
+  "Be like a plant: drink water and grow 🌱",
+  "Breaking news: you deserve a water break 📰",
+  "Still ignoring me? Bold move for a thirsty coder.",
+  "Ready, set, sip! 🏁",
+  "Your code is flowing. Keep your water flowing too!",
+  "Level up your energy: one glass of water ⬆️",
+  "No water, no flow. Go get some! 🌊",
+  "You've earned a sip. Go on, treat yourself 🥤",
 ];
 
 /** Shown, at random, when the user says they have had a drink. */
 export const ACK_MESSAGES: readonly string[] = [
-  'Yay! Stay hydrated! 🎉',
-  'Nice! Your brain cells are doing a happy dance.',
-  'Hydration level: legendary. Carry on!',
-  "That's the spirit! Now go crush that bug.",
+  "Yay! Stay hydrated! 🎉",
+  "Hydration level: legendary! Carry on 🚀",
+  "That's the spirit! Now go crush that bug 💪",
   "Refreshed and ready. The code doesn't stand a chance.",
-  'Proud of you! See you at the next water break.',
-  'Achievement unlocked: Functional Human. 🏆',
-  'Glug glug hooray! Back to greatness.',
-  'Look at you, taking care of yourself. Love that.',
-  'Water in, brilliance out. Science!',
-  'Your kidneys just gave you a five-star review. ⭐',
-  'One step closer to being a houseplant with skills. 🌱',
-  'Well done! Future you says thanks.',
-  'Top-tier hydrating. Truly elite stuff.',
-  'That was the best commit you made today.',
+  "Proud of you! See you at the next sip 💙",
+  "Achievement unlocked: Hydration Hero 🏆",
+  "Glug glug hooray! Back to greatness.",
+  "Look at you, taking care of yourself. Love it!",
+  "Water in, brilliance out. Science! 🧪",
+  "Your kidneys just left you a 5-star review ⭐",
+  "One step closer to being a houseplant with skills 🌱",
+  "Well done! Future you says thanks 🙌",
+  "Top-tier hydrating. Truly elite stuff.",
+  "That was the best commit you made today ✅",
+  "+10 focus, +10 energy, +100 awesome ✨",
+  "You're on a roll! Keep that streak going 🔥",
+  "Brain cells rebooted. Let's goooo! ⚡",
+  "High five! ✋ Your body thanks you.",
+  "Bug-fixing mode: fully charged 🔋",
+  "Hydrated and unstoppable. Go get 'em!",
+  "That's how champions code 🏅",
+  "Nice! Now you AND your code are flowing 🌊",
+  "Mission complete. Next stop: greatness 🚀",
+  "Cheers to you! 🥂 Keep shining.",
+  "You make healthy look easy. Back to it! 😎",
 ];
+
+/**
+ * The first reminder of each day greets the user. Picked by the local time of
+ * day, plus a few extras for Mondays, Fridays and weekends.
+ */
+export const WELCOME_MESSAGES = {
+  morning: [
+    "Good morning, superstar! ☀️ Start the day with a glass of water.",
+    "Rise and shine, coder! 🌅 First commit of the day: water.",
+    "Morning! ☀️ Before the first bug, the first sip.",
+    "Hello, sunshine! New day, new code. Water first? 💧",
+  ],
+  afternoon: [
+    "Good afternoon! 👋 Great to see you. Water break to start?",
+    "Hey there, welcome! ☀️ Let's kick off with a sip of water.",
+    "Welcome back! 🙌 Fresh session, fresh glass of water.",
+  ],
+  evening: [
+    "Good evening! 🌆 Let's start this session with some water.",
+    "Evening, coder! 🌇 A glass of water before the next feature?",
+    "Hey, welcome! ✨ Evening coding? Water first, then magic.",
+  ],
+  night: [
+    "Burning the midnight oil? 🌙 Don't forget your water!",
+    "Hello, night owl! 🦉 Hydrate before you debug.",
+    "Late-night session? ✨ Let's start with some water.",
+  ],
+  monday: [
+    "Happy Monday! 💪 New week, fresh start. Water first?",
+  ],
+  friday: [
+    "Happy Friday! 🎉 Finish the week strong: grab some water.",
+  ],
+  weekend: [
+    "Weekend coding? Respect! 😎 Start with a glass of water.",
+  ],
+} as const;
+
+export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
+
+export function dayPart(d: Date): DayPart {
+  const h = d.getHours();
+  if (h >= 5 && h < 12) return 'morning';
+  if (h >= 12 && h < 17) return 'afternoon';
+  if (h >= 17 && h < 22) return 'evening';
+  return 'night';
+}
+
+/** Local calendar day, e.g. "2026-12-08". A new value means a new day. */
+export function dayKey(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** A welcome message that suits the time and day. */
+export function pickWelcome(d: Date, random: () => number = Math.random): string {
+  const pool: string[] = [...WELCOME_MESSAGES[dayPart(d)]];
+  const day = d.getDay();
+  if (day === 1) pool.push(...WELCOME_MESSAGES.monday);
+  if (day === 5) pool.push(...WELCOME_MESSAGES.friday);
+  if (day === 0 || day === 6) pool.push(...WELCOME_MESSAGES.weekend);
+  return pool[Math.floor(random() * pool.length) % pool.length];
+}
 
 /** Longest message the speech bubble shows without cutting it off (3 lines). */
 export const MAX_MESSAGE_LENGTH = 90;
@@ -76,7 +171,7 @@ export const INTERVAL_PRESETS: readonly number[] = [15, 30, 45, 60, 90];
 export const DEFAULTS: Settings = {
   enabled: true, intervalMinutes: 30, autoClose: false, displaySeconds: 20, character: DEFAULT_CHARACTER,
   entryAnimation: 'random', exitAnimation: 'auto', randomPool: [...ENTRIES],
-  size: 'medium', speed: 'normal', messages: [], sound: true, soundStyle: 'warm', systemNotification: true, renderMode: 'floating',
+  size: 'medium', speed: 'normal', messages: [], welcomeMessage: true, sound: true, soundStyle: 'warm', systemNotification: true, renderMode: 'floating',
 };
 
 export const SETTING_KEYS = Object.keys(DEFAULTS) as (keyof Settings)[];
@@ -109,6 +204,7 @@ export function normalize(raw: Partial<Record<keyof Settings, unknown>>): Settin
     size: oneOf<Size>(raw.size, ['small', 'medium', 'large'], DEFAULTS.size),
     speed: oneOf<Speed>(raw.speed, ['slow', 'normal', 'fast'], DEFAULTS.speed),
     messages,
+    welcomeMessage: bool(raw.welcomeMessage, DEFAULTS.welcomeMessage),
     sound: bool(raw.sound, DEFAULTS.sound),
     soundStyle: oneOf(raw.soundStyle, SOUND_STYLES, DEFAULTS.soundStyle),
     systemNotification: bool(raw.systemNotification, DEFAULTS.systemNotification),
