@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.png" width="112" alt="Hydrate icon: a cheerful puppy raising a glass of water, with water drops and a code badge">
+<img src="icon.png" width="112" alt="Hydrate icon: a cheerful puppy peeking over blue water, with a command prompt symbol below">
 
 # Hydrate: Water Reminder & Coding Pet for VS Code
 
@@ -16,6 +16,8 @@
 **[GitHub](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension)** ·
 **[Report a bug](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=bug)** ·
 **[Request a feature](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=enhancement)**
+
+<a href="https://buymeacoffee.com/deepugnair"><img src="docs/coffee.png" width="600" alt="Enjoying Hydrate? Water for you, coffee for me. Buy me a coffee"></a>
 
 ![Hydrate in action: a puppy sprouts out of the ground in the code editor, says good morning and reminds you to drink water](docs/demo.gif)
 
@@ -164,6 +166,7 @@ Notifications only appear when no VS Code window is in front. Check that notific
 Hydrate is open source. Ideas, bug reports and new characters are very welcome.
 
 - ⭐ **Enjoying Hydrate?** [Star it on GitHub](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension) and [leave a review on the Marketplace](https://marketplace.visualstudio.com/items?itemName=deepugnair.hydrate-reminder-animated&ssr=false#review-details). It really helps other developers find it.
+- ☕ **Want to support it?** [Buy me a coffee](https://buymeacoffee.com/deepugnair). Hydrate stays free either way.
 - 🐞 [Report a bug](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=bug) or 💡 [suggest a feature](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=enhancement).
 - 🧑‍💻 Want to build it yourself or add a character? See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 

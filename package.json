@@ -2,7 +2,7 @@
   "name": "hydrate-reminder-animated",
   "displayName": "Hydrate: Water Reminder & Coding Pet",
   "description": "Drink water reminder for VS Code with a cute animated pet. An elephant, cat, dog, panda or fox pops into your editor to remind you to stay hydrated and take healthy breaks while you code.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "deepugnair",
   "author": {
     "name": "Deepu G Nair"
@@ -23,6 +23,9 @@
   },
   "homepage": "https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension#readme",
   "qna": "marketplace",
+  "sponsor": {
+    "url": "https://buymeacoffee.com/deepugnair"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -430,6 +433,7 @@
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p .",
     "watch": "tsc -w -p .",
     "test": "tsc -p . && node --test \"out/test/*.test.js\"",

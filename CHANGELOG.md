@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+- **New logo.** The puppy now peeks over the water, in a cleaner look that is easier to recognise at small sizes.
+- Fixed: reloading or closing VS Code while a reminder was waiting restarted the whole countdown. The reminder now comes back when VS Code opens again.
+- You can now support Hydrate with a coffee, from the README or the Sponsor link on its Marketplace page.
+
+Your settings are not reset by this update.
+
 ## 0.4.0
 
 - **A warm welcome every day.** Your first reminder of the day now greets you, with messages that suit the time of day (good morning, happy Friday and more). Turn it off with the **Welcome Message** setting.

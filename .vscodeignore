@@ -1,7 +1,13 @@
 src/**
 out/test/**
 .vscode/**
+.claude/**
+.github/**
 tsconfig.json
 **/*.map
 node_modules/**
-docs/*.png
+docs/**
+tools/**
+.gitignore
+CLAUDE.md
+*.vsix
