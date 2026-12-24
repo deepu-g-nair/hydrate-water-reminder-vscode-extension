@@ -9,13 +9,13 @@ Last updated: 2026-12-24. Current version in the code: **0.4.1** (not released y
 
 ## 1. What this is
 
-**Hydrate: Water Reminder & Coding Pet** is a VS Code extension in which a cute animated animal
+**Hydrate: Drink Water Reminder & Coding Pet** is a VS Code extension in which a cute animated animal
 character appears **inside the code editor** at a set interval to remind the developer to drink
 water. The user clicks "I've had a drink!" (status bar) and the character celebrates and leaves.
 
 | Item | Value |
 |---|---|
-| Display name | `Hydrate: Water Reminder & Coding Pet` (was "Hydrate: Animated Water Reminder" until 0.4.0) |
+| Display name | `Hydrate: Drink Water Reminder & Coding Pet` from 0.4.1 (0.4.0: "Hydrate: Water Reminder & Coding Pet"; earlier: "Hydrate: Animated Water Reminder") |
 | Extension ID | `deepugnair.hydrate-reminder-animated` (the `name` field; never change it) |
 | Publisher ID | `deepugnair` (display name "Deepu G Nair") |
 | Author | Deepu G Nair |
@@ -201,7 +201,8 @@ Keybindings: `Ctrl+Alt+D` acknowledge, `Ctrl+Alt+X` dismiss (when `waterReminder
 
 **Manifest extras:** `activationEvents: ["onStartupFinished"]`, `extensionKind: ["ui"]`,
 untrusted workspaces + virtual workspaces supported, `galleryBanner #1E3A8A dark`, `pricing Free`,
-`repository`/`bugs`/`homepage` set, 30 keywords (Marketplace maximum), keyword-rich description.
+`repository`/`bugs`/`homepage` set, 30 keywords (Marketplace maximum), keyword-rich description. Keywords were chosen on 2026-12-24 from
+real Marketplace search ranks: specific terms the extension can rank for, not broad ones like "timer".
 
 ---
 
@@ -233,7 +234,7 @@ untrusted workspaces + virtual workspaces supported, `galleryBanner #1E3A8A dark
 | 0.3.0 | 3D look, 4 new characters, 5 new styles, random style, no auto-close, sounds (5 styles, Warm default), system notifications, multi-window sync, Restricted Mode/remote support, **one-time settings reset** |
 | 0.3.1 | Short-file placement fix (lh layout), split-group editors, startup settle gate, skip Output/notebook editors, frozen-leftover fix, word-wrap tip |
 | 0.4.0 | Daily welcome, 81 new messages, Windows sound delay fix (warm player), no exit sound, rename to "Hydrate: Water Reminder & Coding Pet", puppy mascot icon, puppy default, SEO README (badges, demo GIF, gallery, FAQ), repo links |
-| 0.4.1 (in progress) | New "Waterline" logo; a reminder waiting on screen survives a reload; Buy Me a Coffee banner (`docs/coffee.png`), `sponsor` field and `.github/FUNDING.yml`; safer packaging (`vscode:prepublish`, `.gitignore`, `.vscodeignore`); old files removed |
+| 0.4.1 (in progress) | Renamed to "Hydrate: Drink Water Reminder & Coding Pet", new keywords and description; New "Waterline" logo; a reminder waiting on screen survives a reload; Buy Me a Coffee banner (`docs/coffee.png`), `sponsor` field and `.github/FUNDING.yml`; safer packaging (`vscode:prepublish`, `.gitignore`, `.vscodeignore`); old files removed |
 
 `CHANGELOG.md` has user-facing notes for every version.
 

@@ -2,6 +2,7 @@
 
 ## 0.4.1
 
+- **New name:** Hydrate is now "Hydrate: Drink Water Reminder & Coding Pet", so it is easier to find. Your settings and commands stay the same.
 - **New logo.** The puppy now peeks over the water, in a cleaner look that is easier to recognise at small sizes.
 - Fixed: reloading or closing VS Code while a reminder was waiting restarted the whole countdown. The reminder now comes back when VS Code opens again.
 - You can now support Hydrate with a coffee, from the README or the Sponsor link on its Marketplace page.
