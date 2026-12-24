@@ -2,15 +2,15 @@
 
 ## Build, test, package
 
-Needs [Node.js](https://nodejs.org) 20 or newer (22.12+ avoids a known problem with the packaging tool).
+Needs [Node.js](https://nodejs.org) 22.12 or newer (the current LTS version is fine).
 
 ```
 npm install
 npm test          # compiles, then runs the unit tests
-npm run package   # creates the .vsix
+npm run package   # compiles, then creates the .vsix
 ```
 
-To try it without building: open the folder in VS Code and press **F5** (`out/` is pre-built).
+To try it: run `npm run compile`, open the folder in VS Code and press **F5**. The compiled `out/` folder is not kept in git, so compile again after every change.
 
 ## How it works
 
@@ -38,8 +38,7 @@ src/render/animations.ts  style names, durations, speed and size tables
 src/characters/           one file per animal + shared body rig
 src/test/                 unit tests (node:test)
 src/migrate.ts            one-time reset of saved settings (0.3.0)
-media/<style>-in.wav      generated sounds: modern, elegant, warm, water, minimal
-media/<style>-out.wav
+media/<style>-in.wav      generated arrival sounds: modern, elegant, warm, water, minimal
 tools/make-sounds.py      regenerates the sounds (needs numpy and scipy)
 ```
 
@@ -63,7 +62,7 @@ Every animation works with the new character automatically.
 | 6 | Switch to another app and back while it waits | It waves or hops when you return |
 | 7 | **I've had a drink!** | Cheer message, happy hops, leaves in the matching style |
 | 8 | Turn on Auto Close, Test Reminder | Leaves by itself after Display Seconds |
-| 9 | Sound on | Chime on arrival and when it starts leaving; none when Sound is off |
+| 9 | Sound on | Chime on arrival only; silent when leaving, and when Sound is off |
 | 9b | **Change Sound**, pick each style | The picked sound plays once and is used for the next reminder |
 | 10 | Set interval to 1 minute, switch to another app, wait | System notification appears; character is waiting in VS Code when you come back |
 | 11 | Same, but stay in VS Code | No system notification; character appears |
@@ -76,6 +75,7 @@ Every animation works with the new character automatically.
 | 18 | Open a 3-line file and run **Test Reminder** | Whole character visible, hanging from the top of the editor |
 | 19 | Split the editor; put an extension page in front in one group and a code file in the other; **Test Reminder** | Character appears in the code file |
 | 20 | Quit VS Code while a reminder is due, reopen it | Reminder appears after about 10 seconds; the drink button responds at once |
+| 20b | **Developer: Reload Window** while a reminder is waiting | The reminder comes back after about 10 seconds; the countdown does not restart |
 | 21 | Help → Open Process Explorer while a character has been waiting for over a minute | Extension host and window CPU near 0% between nudges |
 
-Notes for checks 9 and 10 on Windows: both go through `powershell.exe`. The sound may start up to a second after the character appears. The notification is labelled "Windows PowerShell". On a locked-down machine PowerShell may be restricted, in which case there is no sound or notification but everything else works.
+Notes for checks 9 and 10 on Windows: both go through `powershell.exe`. The sound should start together with the character. The notification is labelled "Windows PowerShell". On a locked-down machine PowerShell may be restricted, in which case there is no sound or notification but everything else works.

@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="icon.png" width="112" alt="Hydrate icon: a cheerful puppy raising a glass of water, with water drops and a code badge">
+<img src="icon.png" width="112" alt="Hydrate icon: a cheerful puppy peeking over blue water, with a command prompt symbol below">
 
-# Hydrate: Water Reminder & Coding Pet for VS Code
+# Hydrate: Drink Water Reminder & Coding Pet for VS Code
 
-**A cute animated pet that pops into your editor to remind you to drink water, take a break and stay healthy while you code.**
+**The drink water reminder with a personality: a cute animated pet pops into your editor to help you stay hydrated, take a break and stay healthy while you code.**
 
 [![Version](https://img.shields.io/visual-studio-marketplace/v/deepugnair.hydrate-reminder-animated?label=VS%20Code%20Marketplace&color=0e7bd6)](https://marketplace.visualstudio.com/items?itemName=deepugnair.hydrate-reminder-animated)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/deepugnair.hydrate-reminder-animated?color=2ea44f)](https://marketplace.visualstudio.com/items?itemName=deepugnair.hydrate-reminder-animated)
@@ -17,19 +17,21 @@
 **[Report a bug](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=bug)** ·
 **[Request a feature](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=enhancement)**
 
+<a href="https://buymeacoffee.com/deepugnair"><img src="docs/coffee.png" width="600" alt="Enjoying Hydrate? Water for you, coffee for me. Buy me a coffee"></a>
+
 ![Hydrate in action: a puppy sprouts out of the ground in the code editor, says good morning and reminds you to drink water](docs/demo.gif)
 
 </div>
 
-Long coding sessions make it easy to forget the basics. **Hydrate** is a free **water reminder** and **break reminder** for Visual Studio Code. Instead of yet another plain notification, a friendly animated character walks, slides, bounces or sprouts right into your code editor, holds up a glass of water and waits until you have had a sip. You keep typing the whole time.
+Long coding sessions make it easy to forget to drink water. **Hydrate** is a free **water reminder** and **break reminder** for Visual Studio Code, and a **coding pet** too. Instead of yet another plain notification, a puppy, cat, panda or another animated friend walks, slides, bounces or sprouts right into your code editor, holds up a glass of water and waits until you have had a sip. You keep typing the whole time.
 
 ## ✨ Features
 
-- 🐶 **Ten adorable coding buddies:** Dog, Cat, Baby Elephant, Rabbit, Panda, Bear, Fox, Penguin, Koala and Tiger, with a polished 3D-style look.
+- 🐶 **Ten adorable coding pets:** Dog (the puppy in our logo), Cat, Baby Elephant, Rabbit, Panda, Bear, Fox, Penguin, Koala and Tiger, with a polished 3D-style look.
 - 🎬 **Ten fun entrances:** walk in, slip on a wet floor, bounce, drop from the sky, sprout from the ground, roll in like a ball, float down with a balloon, sprint in from far away, appear in a puff of smoke, or peek round the corner first. Get a surprise every time, or pick your favourite.
 - ☀️ **A warm welcome every day:** your first reminder of the day greets you (good morning, happy Friday and more).
 - 💬 **80+ fun, motivating messages**, from friendly nudges to developer jokes, plus a little celebration when you have had your drink. Or write your own.
-- ⏰ **Your schedule:** remind every 15, 30, 45, 60 or 90 minutes, or any interval you like. Pause, resume and see the countdown in the status bar.
+- ⏰ **Hydration reminders on your schedule:** every 15, 30, 45, 60 or 90 minutes, or any interval you like. Pause, resume and see the countdown in the status bar.
 - 🔔 **Never miss a break:** the character waits patiently until you answer, and you also get a system notification if you are working in another app.
 - 🔊 **Soft arrival sounds** in five styles (Warm, Modern, Elegant, Water, Minimal), or none at all.
 - 🪶 **Lightweight and out of your way:** clicks pass straight through the character, it costs next to nothing while waiting, and there are no extra windows or background apps.
@@ -42,7 +44,7 @@ Long coding sessions make it easy to forget the basics. **Hydrate** is a free **
 **In VS Code (easiest)**
 
 1. Open the Extensions view: `Ctrl+Shift+X` (Mac: `Cmd+Shift+X`).
-2. Search for **Hydrate water reminder** (or **coding pet**).
+2. Search for **Hydrate water reminder**.
 3. Click **Install**.
 
 **From the Marketplace website:** open the [Hydrate page](https://marketplace.visualstudio.com/items?itemName=deepugnair.hydrate-reminder-animated) and click **Install**.
@@ -127,13 +129,16 @@ Add your own lines in `settings.json`. One is picked at random each time. Keep e
 
 ## ❓ FAQ
 
+**How do I get VS Code to remind me to drink water?**
+Install Hydrate. The countdown starts by itself, and every 30 minutes your pet appears in the editor to remind you to have some water. To change how often, run **Water Reminder: Set Interval**.
+
 **Is Hydrate free?**
 Yes, completely free and open source under the MIT license.
 
 **Will it slow down VS Code?**
 No. The animation is drawn by VS Code itself, the extension does no work while the character moves, and a waiting character becomes a still picture between its little waves.
 
-**Can I use it as a general break reminder?**
+**Can I use it as a break reminder?**
 Yes. Set the interval you like and use each reminder as a cue to stand up, stretch and rest your eyes as well as drink water. You can write your own messages too.
 
 **Does it work on Windows, macOS and Linux?**
@@ -164,6 +169,7 @@ Notifications only appear when no VS Code window is in front. Check that notific
 Hydrate is open source. Ideas, bug reports and new characters are very welcome.
 
 - ⭐ **Enjoying Hydrate?** [Star it on GitHub](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension) and [leave a review on the Marketplace](https://marketplace.visualstudio.com/items?itemName=deepugnair.hydrate-reminder-animated&ssr=false#review-details). It really helps other developers find it.
+- ☕ **Want to support it?** [Buy me a coffee](https://buymeacoffee.com/deepugnair). Hydrate stays free either way.
 - 🐞 [Report a bug](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=bug) or 💡 [suggest a feature](https://github.com/deepu-g-nair/hydrate-water-reminder-vscode-extension/issues/new?labels=enhancement).
 - 🧑‍💻 Want to build it yourself or add a character? See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 

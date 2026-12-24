@@ -291,17 +291,25 @@ export class Presenter implements vscode.Disposable {
   clear(): void {
     const s = this.session;
     if (!s) return;
+    this.remove(s);
+    this.hooks.onEnd(s.fromTimer);
+  }
+
+  private remove(s: Session): void {
     const unanswered = this.awaitingAnswer;
     this.cancelTimers(s);
     s.stale.forEach((d) => d.dispose());
     s.decoration?.dispose();
     this.session = undefined;
     if (unanswered) this.hooks.onVisibility(false);
-    this.hooks.onEnd(s.fromTimer);
   }
 
+  /**
+   * The window is closing or reloading. That is not an answer, so onEnd is not
+   * called: an unanswered reminder stays due and comes back after the restart.
+   */
   dispose(): void {
-    this.clear();
+    if (this.session) this.remove(this.session);
     this.subscriptions.forEach((d) => d.dispose());
   }
 }
